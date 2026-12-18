@@ -1,0 +1,47 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ['15672:15672']
+    healthcheck:
+      test: ['CMD','rabbitmq-diagnostics','-q','ping']
+      interval: 10s
+      retries: 10
+  menu:
+    build: .
+    command: python -m uvicorn services.menu:app --host 0.0.0.0 --port 8000
+    environment:
+      MENU_DB: /app/data/menu.db
+    volumes: [menu_db:/app/data]
+  orders:
+    build: .
+    command: python -m uvicorn services.orders:app --host 0.0.0.0 --port 8000
+    environment:
+      ORDERS_DB: /app/data/orders.db
+      MENU_URL: http://menu:8000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    volumes: [orders_db:/app/data]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      menu: {condition: service_started}
+  delivery:
+    build: .
+    command: python -m uvicorn services.delivery:app --host 0.0.0.0 --port 8000
+    environment:
+      DELIVERY_DB: /app/data/delivery.db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    volumes: [delivery_db:/app/data]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+  gateway:
+    build: .
+    command: python -m uvicorn services.gateway:app --host 0.0.0.0 --port 8000
+    environment:
+      MENU_URL: http://menu:8000
+      ORDERS_URL: http://orders:8000
+      DELIVERY_URL: http://delivery:8000
+    ports: ['8019:8000']
+    depends_on: [menu,orders,delivery]
+volumes:
+  menu_db:
+  orders_db:
+  delivery_db:
