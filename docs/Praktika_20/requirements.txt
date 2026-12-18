@@ -1,0 +1,8 @@
+fastapi>=0.110,<1
+pydantic>=2
+uvicorn>=0.23
+SQLAlchemy>=2,<3
+psycopg2-binary>=2.9
+httpx>=0.25
+pytest>=7
+ruff>=0.6
