@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: restaurant_final
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d restaurant_final']
+      interval: 5s
+      retries: 20
+  api:
+    build: .
+    ports: ['8021:8021']
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-restaurant}:${POSTGRES_PASSWORD}@db:5432/restaurant_final
+      IN_DOCKER: '1'
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  postgres_data:
